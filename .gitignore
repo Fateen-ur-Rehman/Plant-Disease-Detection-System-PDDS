@@ -18,3 +18,8 @@ PROJECT_DETAILS.pdf
 # Model stays local until the maintainers verify redistribution permission.
 models/*.npz
 *.zip
+
+# Owner-approved asset group(s)
+!/models/plant_disease_model.npz
+!/samples/
+!/samples/**

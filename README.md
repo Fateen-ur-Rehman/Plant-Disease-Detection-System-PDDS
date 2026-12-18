@@ -115,7 +115,7 @@ curl.exe -F "image=@leaf.jpg" http://127.0.0.1:5000/api/predict
 
 ## Contributing and licensing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The MIT license is proposed for original project code; all copyright holders must approve it before publishing. The file LICENSE-MIT-DRAFT.txt is a template, not a license grant. The original dataset, trained model, sample photographs and third-party components have separate rights considerations.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). PlantGuard’s original source code is licensed under the [MIT License](LICENSE). The original dataset, trained model, sample photographs and third-party components have separate rights considerations.
 
 ## Acknowledgments
 

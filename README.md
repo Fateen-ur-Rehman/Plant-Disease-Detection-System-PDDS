@@ -9,6 +9,35 @@ A CPU-friendly, offline computer-vision research project for identifying healthy
 - Provides offline educational information about symptoms, treatment and prevention.
 - Runs locally without cloud APIs, subscriptions, or a GPU once dependencies and a trained model are present.
 
+
+## Application Screenshots
+
+### Main Dashboard
+An intuitive interface for offline plant leaf disease detection.
+
+![Main Dashboard](screenshots/dashboard.png)
+
+### Drag-and-Drop Image Upload
+Users can easily upload leaf images in multiple formats.
+
+![Image Upload](screenshots/drag-and-drop.png)
+
+### Leaf Image Preview
+Preview the selected leaf before running the AI classifier.
+
+![Leaf Preview](screenshots/leaf-preview.png)
+
+### Healthy and Diseased Leaf Classification
+
+| Healthy Bell Pepper | Bell Pepper Bacterial Spot |
+|---|---|
+| ![Healthy Result](screenshots/healthy-result.png) | ![Disease Result](screenshots/disease-result.png) |
+
+The system provides model confidence, classification results, symptoms, treatment guidance and preventive recommendations.
+
+The illustrated sample images are from PlantVillage. See [ASSET_RIGHTS.md](ASSET_RIGHTS.md) for attribution.
+
+
 **Research prototype, not a validated diagnostic service.** It only recognizes 15 known classes and can give confident but incorrect results for other crops, non-leaf images or unfamiliar field conditions. Scores are not calibrated probabilities. Consult local agricultural expertise before taking treatment decisions.
 
 ## Quick start (Windows PowerShell)

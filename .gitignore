@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+dataset/
+samples/
+PROJECT_DETAILS.pdf
+# Model stays local until the maintainers verify redistribution permission.
+models/*.npz
+*.zip

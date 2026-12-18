@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlantGuard — Leaf Disease Detector</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Full-Window ChatGPT-Style Drag & Drop Overlay -->
+  <div id="dragOverlay" class="drag-overlay hidden" aria-hidden="true">
+    <div id="dragModal" class="drag-modal">
+      <div class="drag-ring"></div>
+      <div class="drag-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/>
+          <path d="m7 9 5-5 5 5"/>
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+        </svg>
+      </div>
+      <h2>Drop your leaf image anywhere</h2>
+      <p>Supports JPG, PNG, WEBP, BMP, TIFF, and GIF</p>
+    </div>
+  </div>
+
+  <!-- Subtle Clean Wave Backdrop -->
+  <div class="hero-backdrop" aria-hidden="true">
+    <svg class="morph-bg" viewBox="0 0 1440 420" preserveAspectRatio="none">
+      <path id="bgWave1" fill="rgba(16, 185, 129, 0.06)" d="M0,180 C340,260 660,90 980,175 C1220,240 1360,145 1440,130 L1440,0 L0,0 Z"/>
+    </svg>
+  </div>
+
+  <!-- Top Navigation -->
+  <nav class="nav-wrap">
+    <div class="nav-pill">
+      <div class="nav-brand">
+        <span class="nav-logo">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path class="logo-stroke" d="M22 6C13 6 7 11 7 19C7 21 7.6 22.5 8.5 23.8C10 20.5 13.5 15 20 10.5" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/>
+            <path class="logo-stroke" d="M8 23C12.5 23.5 17 21 20 16.5C22 13.5 22.5 9.5 22 6" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="nav-name">PlantGuard</span>
+      </div>
+
+      <div class="nav-status">
+        {% if model_info %}
+        <span class="chip chip-live">
+          <span class="live-dot"></span>
+          {% if model_info.test_accuracy_pct is not none %}{{ model_info.test_accuracy_pct | round(2) }}% reported test accuracy{% else %}Model ready{% endif %}
+        </span>
+        {% else %}
+        <span class="chip chip-warn">Model Missing</span>
+        {% endif %}
+        <span class="chip chip-soft">
+          Offline Ready
+        </span>
+        <button type="button" id="newScanNavBtn" class="chip chip-action hidden">
+          + New Leaf
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="studio-container">
+    <p style="font-size:0.85rem;color:inherit;margin:1rem 0">Research prototype for pepper, potato and tomato leaves. Scores are not calibrated probabilities; confirm diagnoses and treatments with a qualified local agricultural adviser.</p>
+    {% if model_error %}
+    <div class="banner-error">
+      <strong>Model Not Ready:</strong> {{ model_error }}
+    </div>
+    {% endif %}
+
+    <!-- Clean Editorial Hero -->
+    <header id="heroHeader" class="hero-header">
+      <h1 class="hero-title" id="heroTitle">
+        Check whether your plant leaf is healthy or diseased.
+      </h1>
+      <p class="hero-sub">
+        Drag and drop a leaf photo anywhere on this page, or choose a file in any image format.
+      </p>
+    </header>
+
+    <!-- STAGE 1: Centered Uploader -->
+    <section id="uploadStage" class="upload-stage">
+      <form id="uploadForm" class="spotlight-card">
+        <input type="file" id="imageInput" name="image" accept="image/*" hidden />
+
+        <div id="dropZone" class="drop-surface" tabindex="0" role="button" aria-label="Upload leaf image">
+          <div id="dropRipple" class="drop-ripple hidden"></div>
+
+          <div id="dropPrompt" class="drop-empty">
+            <div class="drop-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"/>
+                <path d="m7 9 5-5 5 5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </div>
+            <h3>Drop a leaf photo anywhere</h3>
+            <p>or <span class="browse-link">browse from device</span> · Bell Pepper, Potato &amp; Tomato</p>
+          </div>
+
+          <div id="previewBox" class="preview-stage hidden">
+            <img id="previewImage" src="" alt="Selected leaf preview" />
+            <div class="preview-meta">
+              <span id="fileNameLabel" class="meta-name">leaf.jpg</span>
+              <span id="fileSizeLabel" class="meta-size">0 KB</span>
+              <button type="button" id="changeFileBtn" class="meta-change">Replace</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-controls">
+          <span class="supported-formats">Supports JPG, PNG, WEBP, BMP, TIFF &amp; GIF</span>
+
+          <button type="submit" id="analyzeBtn" class="scan-cta">
+            <span id="analyzeBtnText">Check Leaf Health</span>
+            <span class="cta-arrow">→</span>
+          </button>
+        </div>
+
+        <div id="errorState" class="inline-error hidden"></div>
+      </form>
+    </section>
+
+    <!-- LOADING STAGE -->
+    <section id="loadingStage" class="loading-stage hidden">
+      <div class="pulse-orbit">
+        <div class="orbit-ring o1"></div>
+        <div class="orbit-ring o2"></div>
+        <div class="orbit-core"></div>
+      </div>
+      <h2>Inspecting Leaf...</h2>
+      <p>Measuring leaf color, spot patterns, and preparing care guidance</p>
+    </section>
+
+    <!-- STAGE 2: Diagnosis Report -->
+    <section id="reportStage" class="report-stage hidden">
+      <div class="bento-hero">
+        <div class="specimen-tile">
+          <img id="reportThumb" src="" alt="Analyzed leaf" />
+          <div class="specimen-caption">
+            <span id="reportFilename">leaf.jpg</span>
+          </div>
+        </div>
+
+        <div id="verdictTile" class="verdict-tile">
+          <div class="verdict-top-row">
+            <span id="statusPill" class="verdict-pill">HEALTHY</span>
+            <span id="adviceSourcePill" class="source-pill">Offline Guide</span>
+          </div>
+          <h2 id="resultHeadline">Healthy Leaf — The Potato plant leaf is healthy</h2>
+          <p id="resultSubline" class="verdict-sub"></p>
+
+          <div class="verdict-tags">
+            <div class="v-tag">
+              <span>Plant</span>
+              <strong id="plantName">—</strong>
+            </div>
+            <div class="v-tag">
+              <span>Condition</span>
+              <strong id="conditionName">—</strong>
+            </div>
+            <div class="v-tag">
+              <span>Non-Healthy Score</span>
+              <strong id="unhealthyVal">0.0%</strong>
+            </div>
+          </div>
+
+          <div class="health-bar-wrap">
+            <div class="health-bar-labels">
+              <span>Healthy vs. Non-Healthy Breakdown</span>
+              <strong id="meterRatioText">0% / 0%</strong>
+            </div>
+            <div class="health-bar-track">
+              <div id="healthyBar" class="bar-healthy"></div>
+              <div id="unhealthyBar" class="bar-unhealthy"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Circular SVG Confidence Ring -->
+        <div class="ring-tile">
+          <div class="ring-wrapper">
+            <svg class="confidence-svg" viewBox="0 0 140 140">
+              <circle class="ring-bg" cx="70" cy="70" r="56" />
+              <circle id="confidenceArc" class="ring-fg" cx="70" cy="70" r="56" />
+            </svg>
+            <div class="ring-center">
+              <strong id="confidenceVal">0.0%</strong>
+              <span>Confidence</span>
+            </div>
+          </div>
+          <div class="ring-foot">Model confidence</div>
+        </div>
+      </div>
+
+      <!-- Readable Magazine Care Guide + Model Scores Switcher -->
+      <div class="tabs-shell">
+        <div class="tabs-bar" role="tablist">
+          <div id="tabIndicator" class="tab-indicator"></div>
+          <button type="button" class="tab-btn active" data-tab="guide">Care &amp; Treatment Guide</button>
+          <button type="button" class="tab-btn" data-tab="predictions">Top 3 Class Scores</button>
+        </div>
+
+        <div id="tab-guide" class="tab-panel active">
+          <!-- 1. Overview Callout -->
+          <div class="guide-overview">
+            <div class="guide-label-row">
+              <span class="guide-badge badge-info">What Is Happening</span>
+            </div>
+            <p id="adviceExplanation" class="overview-lead"></p>
+          </div>
+
+          <!-- 2. Symptoms + Protection Split -->
+          <div class="guide-split">
+            <div class="guide-card card-symptoms">
+              <div class="guide-card-head">
+                <span class="head-icon icon-rose">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <div>
+                  <h3>What to Look For</h3>
+                  <span class="head-sub">Visible leaf symptoms</span>
+                </div>
+              </div>
+              <ul id="adviceSymptoms" class="clean-checklist"></ul>
+            </div>
+
+            <div class="guide-card card-protection">
+              <div class="guide-card-head">
+                <span class="head-icon icon-teal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <div>
+                  <h3>Protection &amp; Prevention</h3>
+                  <span class="head-sub">Keep nearby plants safe</span>
+                </div>
+              </div>
+              <ul id="adviceProtection" class="clean-checklist"></ul>
+            </div>
+          </div>
+
+          <!-- 3. Numbered Action Plan -->
+          <div class="guide-card card-treatment">
+            <div class="guide-card-head">
+              <span class="head-icon icon-emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+              <div>
+                <h3>Step-by-Step Solution &amp; Treatment</h3>
+                <span class="head-sub">Follow these practical actions in order</span>
+              </div>
+            </div>
+            <ol id="adviceSolution" class="action-steps"></ol>
+          </div>
+
+          <!-- 4. Important Notes Callout -->
+          <div class="guide-alert">
+            <div class="alert-icon">!</div>
+            <div class="alert-body">
+              <h4>Important Notes</h4>
+              <ul id="adviceNotes" class="alert-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-predictions" class="tab-panel">
+          <div class="info-card">
+            <h3>Top 3 Class Probabilities</h3>
+            <div id="topPredictions" class="preds-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='anime.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
